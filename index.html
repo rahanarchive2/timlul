@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>כלי אישור תמלול · ארכיון ראש הנקרה</title>
+<meta name="robots" content="noindex">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#eef2f7;font-family:system-ui,Arial,sans-serif}
+  iframe{border:0;width:100%;height:100%;display:block}
+  #note{position:fixed;inset:auto 0 0 0;padding:6px 12px;font-size:13px;background:#fff3b0;color:#1f3a5f;text-align:center}
+</style>
+</head>
+<body>
+<script>
+// דף עוטף לכלי אישור תמלול (Google Apps Script).
+// הכלי נפתח בתוך מסגרת "credentialless" - בלי העוגיות של חשבונות הגוגל בדפדפן -
+// כך שהתקלה של גוגל עם כמה חשבונות מחוברים לא מופיעה.
+// אחרי הכניסה עם גוגל, גוגל מחזירה לדף הזה (code, state), והדף מעביר אותם לכלי.
+const EXEC = 'https://script.google.com/macros/s/AKfycbwm7QvCOVeBZA5CMsnBls59tv4Zu3rrYEzWRxqaqCDup5fmy9kEa7HD0KFgPFIASlRu/exec';
+const KEY = 'tamlul:wt';
+const q = new URLSearchParams(location.search), pass = new URLSearchParams();
+['code', 'state', 'error'].forEach(k => { if (q.has(k)) pass.set(k, q.get(k)); });
+if (!pass.has('code') && !pass.has('error')) { try { const t = localStorage.getItem(KEY); if (t) pass.set('t', t); } catch (e) {} }
+if (location.search) history.replaceState(null, '', location.pathname);   // לא משאירים את קוד הכניסה בשורת הכתובת
+const f = document.createElement('iframe');
+f.setAttribute('credentialless', '');
+f.setAttribute('allow', 'clipboard-write');
+f.title = 'כלי אישור תמלול';
+f.src = EXEC + (pass.toString() ? '?' + pass : '');
+document.body.appendChild(f);
+if (!('credentialless' in HTMLIFrameElement.prototype)) {
+  const n = document.createElement('div'); n.id = 'note';
+  n.textContent = 'הדפדפן הזה ישן או לא נתמך. אם מופיעה שגיאה, פתחו את הקישור ב-Chrome או ב-Edge.';
+  document.body.appendChild(n);
+}
+// הכלי שולח לכאן את הכניסה, כדי שבפעם הבאה לא יצטרכו להיכנס שוב (עד 6 שעות)
+addEventListener('message', e => {
+  let host = ''; try { host = new URL(e.origin).hostname; } catch (x) { return; }
+  if (!/(\.googleusercontent\.com|script\.google\.com)$/.test(host)) return;
+  const d = e.data || {};
+  try {
+    if (d.tamlul === 'token' && typeof d.token === 'string') localStorage.setItem(KEY, d.token);
+    if (d.tamlul === 'logout') localStorage.removeItem(KEY);
+  } catch (x) {}
+});
+</script>
+</body>
+</html>
